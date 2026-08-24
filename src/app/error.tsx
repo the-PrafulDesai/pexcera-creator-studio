@@ -1,0 +1,3 @@
+"use client";
+import { AlertTriangle } from "lucide-react";
+export default function ErrorPage({reset}:{error:Error&{digest?:string};reset:()=>void}){return <div className="grid min-h-[60vh] place-items-center"><div className="max-w-md rounded-2xl border bg-white p-7 text-center"><AlertTriangle className="mx-auto size-8 text-amber-500"/><h2 className="mt-4 font-heading text-xl font-bold">This workspace hit a snag</h2><p className="mt-2 text-sm text-slate-500">Your local data is still on this device. Try rendering this screen again.</p><button onClick={reset} className="mt-5 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white">Try again</button></div></div>}

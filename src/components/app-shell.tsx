@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { BarChart3, Bell, BookOpen, ChevronDown, CircleHelp, Command, FileCheck2, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, RotateCcw, Search, Sparkles, X } from "lucide-react";
+import { db, seedDatabase } from "@/lib/db";
+import { useLiveQuery } from "dexie-react-hooks";
+import { toast } from "sonner";
+
+const nav = [
+  { label:"Overview", href:"/dashboard", icon:LayoutDashboard },
+  { label:"Opportunities", href:"/opportunities", icon:BookOpen },
+  { label:"Lesson Studio", href:"/studio/lesson-rag-101", icon:Sparkles },
+  { label:"Submissions", href:"/review/lesson-rag-101", icon:FileCheck2 },
+  { label:"Analytics", href:"/review/lesson-rag-101#analytics", icon:BarChart3 },
+];
+const routeName = (path: string) => path === "/dashboard" ? "Overview" : path.startsWith("/opportunities/") ? "Topic details" : path.startsWith("/opportunities") ? "Opportunity map" : path.startsWith("/studio") ? "Lesson Studio" : path.startsWith("/review") ? "Review & analytics" : path.startsWith("/case-study") ? "Product case study" : "Creator Studio";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname(); const router = useRouter();
+  const [collapsed,setCollapsed]=useState(false); const [mobile,setMobile]=useState(false); const [command,setCommand]=useState(false); const [notifications,setNotifications]=useState(false); const [profile,setProfile]=useState(false); const [inspector,setInspector]=useState(false); const [query,setQuery]=useState("");
+  const events = useLiveQuery(()=>db.analyticsEvents.orderBy("timestamp").reverse().limit(20).toArray(),[inspector]) ?? [];
+  useEffect(()=>{ const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setCommand(v=>!v)} if(e.key==="Escape"){setCommand(false);setMobile(false)}}; addEventListener("keydown",handler); return()=>removeEventListener("keydown",handler)},[]);
+  const results=useMemo(()=>nav.filter(n=>n.label.toLowerCase().includes(query.toLowerCase())),[query]);
+  async function reset(){await seedDatabase(true);toast.success("Demo data restored");router.push("/dashboard");router.refresh()}
+  return <div className="min-h-screen bg-[#f7f8fb] text-slate-950">
+    <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-slate-200 bg-[#0d1021] text-white transition-all lg:flex lg:flex-col ${collapsed?"w-[76px]":"w-[248px]"}`}>
+      <div className="flex h-20 items-center gap-3 border-b border-white/10 px-5"><div className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 font-bold">P</div>{!collapsed&&<div><div className="font-heading text-lg font-bold tracking-tight">Pexcera</div><div className="text-[10px] uppercase tracking-[.18em] text-slate-400">Creator Studio</div></div>}</div>
+      <nav className="flex-1 space-y-1 p-3" aria-label="Primary">{nav.map(item=>{const Icon=item.icon;const active=pathname===item.href || (item.href!=="/dashboard"&&pathname.startsWith(item.href.split("#")[0]));return <Link title={collapsed?item.label:undefined} key={item.label} href={item.href} className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${active?"bg-violet-500/18 text-white ring-1 ring-violet-400/20":"text-slate-400 hover:bg-white/7 hover:text-white"}`}><Icon className={`size-[18px] shrink-0 ${active?"text-violet-400":""}`}/>{!collapsed&&item.label}</Link>})}</nav>
+      {!collapsed&&<div className="m-3 rounded-2xl border border-cyan-400/15 bg-cyan-400/[.06] p-4"><div className="mb-2 flex items-center gap-2 text-xs font-semibold text-cyan-300"><Sparkles className="size-4"/> AI assist</div><p className="text-xs leading-5 text-slate-400">Demo AI is ready. Local AI is optional and never blocks your work.</p></div>}
+      <button onClick={()=>setCollapsed(!collapsed)} className="m-3 flex h-10 items-center justify-center gap-2 rounded-xl text-xs text-slate-400 hover:bg-white/5 hover:text-white">{collapsed?<PanelLeftOpen className="size-4"/>:<><PanelLeftClose className="size-4"/>Collapse</>}</button>
+    </aside>
+    {mobile&&<div className="fixed inset-0 z-50 lg:hidden"><button aria-label="Close navigation" className="absolute inset-0 bg-slate-950/50" onClick={()=>setMobile(false)}/><div className="relative h-full w-[290px] bg-[#0d1021] p-4 text-white"><div className="mb-7 flex items-center justify-between"><div className="font-heading text-lg font-bold">Pexcera <span className="text-violet-400">Studio</span></div><button aria-label="Close menu" onClick={()=>setMobile(false)}><X/></button></div>{nav.map(item=><Link onClick={()=>setMobile(false)} key={item.label} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-300"><item.icon className="size-4"/>{item.label}</Link>)}</div></div>}
+    <div className={`transition-all ${collapsed?"lg:pl-[76px]":"lg:pl-[248px]"}`}>
+      <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur md:px-8">
+        <div className="flex items-center gap-3"><button aria-label="Open navigation" className="rounded-lg p-2 hover:bg-slate-100 lg:hidden" onClick={()=>setMobile(true)}><Menu className="size-5"/></button><div><div className="text-[11px] font-semibold uppercase tracking-[.15em] text-slate-400">Creator workspace</div><div className="font-heading text-sm font-bold text-slate-800">{routeName(pathname)}</div></div></div>
+        <div className="flex items-center gap-2"><button onClick={()=>setCommand(true)} className="hidden h-10 w-64 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-400 sm:flex"><Search className="size-4"/>Search anything…<kbd className="ml-auto rounded-md border bg-white px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd></button>
+          <div className="relative"><button aria-label="Notifications" onClick={()=>setNotifications(!notifications)} className="relative rounded-xl border border-slate-200 p-2.5 hover:bg-slate-50"><Bell className="size-4"/><span className="absolute right-2 top-2 size-1.5 rounded-full bg-violet-600"/></button>{notifications&&<div className="absolute right-0 top-12 w-80 rounded-2xl border bg-white p-3 shadow-xl"><div className="px-2 py-2 text-sm font-bold">Notifications</div><div className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Reviewer requested a worked prompt comparison.<span className="mt-1 block text-amber-700">Yesterday</span></div></div>}</div>
+          <div className="relative"><button aria-label="Creator profile" onClick={()=>setProfile(!profile)} className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-slate-50"><div className="grid size-8 place-items-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">AS</div><ChevronDown className="hidden size-4 sm:block"/></button>{profile&&<div className="absolute right-0 top-12 w-60 rounded-2xl border bg-white p-2 shadow-xl"><div className="border-b p-3"><div className="text-sm font-bold">Aisha Sharma</div><div className="text-xs text-slate-500">Emerging Educator</div></div><button onClick={reset} className="mt-2 flex w-full items-center gap-2 rounded-xl p-3 text-sm hover:bg-slate-50"><RotateCcw className="size-4"/>Reset demo data</button><Link href="/case-study" className="flex items-center gap-2 rounded-xl p-3 text-sm hover:bg-slate-50"><CircleHelp className="size-4"/>About this concept</Link></div>}</div>
+        </div>
+      </header>
+      <div className="border-b bg-amber-50/70 px-4 py-2 text-center text-[11px] font-semibold text-amber-900 md:px-8">Independent product concept — not an official Pexcera product</div>
+      <main className="mx-auto max-w-[1536px] p-4 md:p-8">{children}</main>
+    </div>
+    {command&&<div className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/40 px-4 pt-[12vh]" onMouseDown={()=>setCommand(false)}><div onMouseDown={e=>e.stopPropagation()} className="w-full max-w-xl overflow-hidden rounded-2xl border bg-white shadow-2xl"><div className="flex items-center gap-3 border-b p-4"><Search className="size-5 text-slate-400"/><input autoFocus aria-label="Global search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Go to a page or find a workflow…" className="flex-1 outline-none"/><Command className="size-4 text-slate-300"/></div><div className="p-2">{results.map(r=><button key={r.href} onClick={()=>{router.push(r.href);setCommand(false)}} className="flex w-full items-center gap-3 rounded-xl p-3 text-sm hover:bg-slate-50"><r.icon className="size-4 text-violet-600"/>{r.label}<span className="ml-auto text-xs text-slate-400">Open</span></button>)}</div></div></div>}
+    {process.env.NODE_ENV === "development"&&<><button onClick={()=>setInspector(!inspector)} className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-full bg-slate-950 px-3 py-2 font-mono text-[10px] text-white shadow-lg"><BarChart3 className="size-3"/>Events {events.length}</button>{inspector&&<div className="fixed bottom-16 left-4 z-40 max-h-80 w-[360px] overflow-auto rounded-2xl bg-slate-950 p-3 text-white shadow-2xl"><div className="mb-2 flex items-center justify-between"><span className="font-mono text-xs text-cyan-300">LOCAL ANALYTICS</span><button onClick={()=>setInspector(false)}><X className="size-4"/></button></div>{events.length?events.map(e=><div key={e.id} className="border-t border-white/10 py-2 font-mono text-[10px]"><span className="text-violet-300">{e.name}</span><span className="float-right text-slate-500">{new Date(e.timestamp).toLocaleTimeString()}</span></div>):<p className="text-xs text-slate-400">Interact with the prototype to see events.</p>}</div>}</>}
+  </div>;
+}

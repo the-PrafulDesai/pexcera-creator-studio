@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <div className="grid min-h-[60vh] place-items-center text-center"><div><div className="metric text-5xl font-bold text-violet-200">404</div><h1 className="mt-3 font-heading text-2xl font-bold">That lesson path is missing</h1><p className="mt-2 text-sm text-slate-500">Return to your creator workspace and pick up where you left off.</p><Link href="/dashboard" className="mt-5 inline-flex rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white">Go to dashboard</Link></div></div>}
